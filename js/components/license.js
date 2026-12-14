@@ -1,0 +1,77 @@
+// Digital driver's license card (on screen and as a downloadable PNG).
+import qrcode from "../../vendor/qrcode.mjs";
+import { h, fmtDate, statusPill } from "../ui.js";
+import { CONFIG } from "../config.js";
+
+const typeName = code => (CONFIG.licenseTypes.find(t => t.code === code) || {}).name || code;
+
+function qrMatrix(text) {
+  const q = qrcode(0, "M");
+  q.addData(text);
+  q.make();
+  return q;
+}
+
+export function qrSvg(text, size = 120) {
+  const q = qrMatrix(text);
+  const n = q.getModuleCount();
+  let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${n + 4} ${n + 4}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#0b1733"/></svg>`;
+  return h("div", { class: "qr", html: svg, role: "img", "aria-label": "License QR code" });
+}
+
+export function licenseCard(rec, qrText) {
+  const row = (k, v) => h("div", { class: "lc-f" }, h("span", { class: "lc-k" }, k), h("span", { class: "lc-v" }, v));
+  return h("div", { class: "license-card" },
+    h("div", { class: "lc-head" },
+      h("div", {}, h("div", { class: "lc-title" }, "DRIVER'S LICENSE"), h("div", { class: "lc-auth" }, CONFIG.authorityName)),
+      h("span", { class: "lc-demo" }, "DEMO")),
+    h("div", { class: "lc-body" },
+      h("img", { class: "lc-photo", src: rec.photo, alt: `Photo of ${rec.firstName} ${rec.lastName}` }),
+      h("div", { class: "lc-fields" },
+        row("Name", `${rec.lastName}, ${rec.firstName}${rec.middleName ? " " + rec.middleName[0] + "." : ""}`),
+        row("License no.", rec.licenseNo),
+        row("Type", typeName(rec.type)),
+        row("Date of birth", fmtDate(rec.dob)),
+        row("Valid until", fmtDate(rec.expiry))),
+      qrText ? qrSvg(qrText, 96) : null),
+    h("div", { class: "lc-foot" }, h("span", {}, `Card ${rec.serial} · Issued ${fmtDate(rec.issued)}`), statusPill(rec)));
+}
+
+function loadImg(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+}
+
+export async function licensePng(rec, qrText) {
+  const W = 1012, H = 638, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const rr = (X, Y, w, hh, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + hh, r); x.arcTo(X + w, Y + hh, X, Y + hh, r); x.arcTo(X, Y + hh, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  rr(0, 0, W, H, 36); x.save(); x.clip();
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#e3ecf9");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#002060"; x.fillRect(0, 0, W, 120);
+  x.fillStyle = "#DA2420"; x.fillRect(0, 120, W, 8);
+  x.fillStyle = "#fff"; x.font = "800 46px system-ui, sans-serif"; x.fillText("DRIVER'S LICENSE", 40, 64);
+  x.font = "500 22px system-ui, sans-serif"; x.fillStyle = "#c7d4ef"; x.fillText(CONFIG.authorityName, 40, 98);
+  x.font = "700 22px system-ui, sans-serif"; x.fillStyle = "#ffd5d3"; x.fillText("DEMO", W - 110, 64);
+  const ph = await loadImg(rec.photo);
+  rr(40, 160, 240, 300, 16); x.save(); x.clip(); x.drawImage(ph, 40, 160, 240, 300); x.restore();
+  const field = (k, v, y) => { x.fillStyle = "#6b7a96"; x.font = "600 20px system-ui, sans-serif"; x.fillText(k.toUpperCase(), 320, y); x.fillStyle = "#0b1733"; x.font = "700 30px system-ui, sans-serif"; x.fillText(v, 320, y + 34); };
+  field("Name", `${rec.lastName}, ${rec.firstName}${rec.middleName ? " " + rec.middleName[0] + "." : ""}`, 175);
+  field("License no.", rec.licenseNo, 255);
+  field("Type", typeName(rec.type), 335);
+  field("Date of birth", fmtDate(rec.dob), 415);
+  field("Valid until", fmtDate(rec.expiry), 495);
+  x.fillStyle = "#6b7a96"; x.font = "500 20px system-ui, sans-serif";
+  x.fillText(`Card ${rec.serial} · Issued ${fmtDate(rec.issued)} · Powered by ${CONFIG.poweredBy}`, 40, H - 36);
+  if (qrText) {
+    const q = qrMatrix(qrText), n = q.getModuleCount(), size = 230, cell = Math.floor(size / (n + 4)), qx = W - 40 - cell * (n + 4), qy = 230;
+    x.fillStyle = "#fff"; x.fillRect(qx, qy, cell * (n + 4), cell * (n + 4));
+    x.fillStyle = "#0b1733";
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) x.fillRect(qx + (col + 2) * cell, qy + (r + 2) * cell, cell, cell);
+  }
+  x.restore();
+  return c.toDataURL("image/png");
+}
