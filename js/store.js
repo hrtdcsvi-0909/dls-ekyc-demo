@@ -1,5 +1,5 @@
 // Local storage for the demo (IndexedDB). Nothing leaves the device.
-const DB_NAME = "dls-demo";
+const DB_NAME = "dls-demo-v2";
 const DB_VERSION = 1;
 let dbp = null;
 
@@ -9,8 +9,8 @@ function open() {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains("licensees")) db.createObjectStore("licensees", { keyPath: "licenseNo" });
-      if (!db.objectStoreNames.contains("violations")) db.createObjectStore("violations", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("licensees")) db.createObjectStore("licensees", { keyPath: "licenceNo" });
+      for (const s of ["applications", "bookings", "staff", "violations"]) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: "id" });
       if (!db.objectStoreNames.contains("audit")) db.createObjectStore("audit", { keyPath: "id", autoIncrement: true });
       if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "key" });
     };
@@ -38,11 +38,12 @@ export const db = {
 };
 
 export async function audit(actor, action, result, details = {}) {
-  const entry = { ts: new Date().toISOString(), actor, action, result, ...details };
+  const { todayIso } = await import("./ui.js");
+  const entry = { ts: new Date().toISOString(), demoDate: todayIso(), actor, action, result, ...details };
   await db.put("audit", entry);
   return entry;
 }
 
 export async function resetAll() {
-  for (const s of ["licensees", "violations", "audit"]) await db.clear(s);
+  for (const s of ["licensees", "applications", "bookings", "staff", "violations", "audit"]) await db.clear(s);
 }

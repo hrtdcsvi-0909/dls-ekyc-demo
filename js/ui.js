@@ -86,8 +86,16 @@ export const fmtDate = iso => {
 export const fmtTime = iso => new Date(iso).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 export const money = n => `${CONFIG.currency} ${Number(n).toLocaleString("en-PH")}`;
 // Calendar dates are "YYYY-MM-DD" strings in the user's local calendar.
-export const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+// The demo clock can move "today" forward so period rules (learner period, etc.) can be shown live.
+const CLOCK_KEY = "dls-demo-clock-days";
+export function clockOffset() { try { return Number(localStorage.getItem(CLOCK_KEY) || 0); } catch { return 0; } }
+export function setClockOffset(days) { try { localStorage.setItem(CLOCK_KEY, String(days)); } catch { /* storage unavailable */ } }
+export const realTodayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 export const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+export const addMonths = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+export const addYears = (iso, n) => addMonths(iso, 12 * n);
+export const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5);
+export const todayIso = () => addDays(realTodayIso(), clockOffset());
 
 export function ageOn(dobIso, onIso = todayIso()) {
   const [by, bm, bd] = dobIso.split("-").map(Number), [ty, tm, td] = onIso.split("-").map(Number);
@@ -97,11 +105,13 @@ export function ageOn(dobIso, onIso = todayIso()) {
 }
 
 export function statusOf(rec) {
-  if (rec.status !== "VALID") return rec.status;
+  if (rec.status === "SUSPENDED" || rec.status === "CANCELLED") return rec.status;
+  if (!rec.stage || rec.stage === "APPLICANT") return "PENDING";
   return rec.expiry < todayIso() ? "EXPIRED" : "VALID";
 }
 
 export function statusPill(rec) {
   const s = statusOf(rec);
-  return h("span", { class: `pill pill-${s.toLowerCase()}` }, s.charAt(0) + s.slice(1).toLowerCase());
+  const label = { PENDING: "No licence yet" }[s] || s.charAt(0) + s.slice(1).toLowerCase();
+  return h("span", { class: `pill pill-${s.toLowerCase()}` }, label);
 }

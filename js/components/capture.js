@@ -8,7 +8,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const testMode = () => window.__DLS_TEST__ || {};
 
 const CHALLENGES = {
-  blink: { label: "Blink your eyes", icon: "◉" },
   left: { label: "Turn your head to your left", icon: "←" },
   right: { label: "Turn your head to your right", icon: "→" },
   smile: { label: "Relax your face, then smile", icon: "☺" },
@@ -95,10 +94,7 @@ export function faceCapture(container, { challenges = 1, title = "Face check", n
             say(CHALLENGES[c].label, "go");
             chipBox.querySelectorAll(".chip").forEach((el, i) => el.classList.toggle("active", i === idx));
             let done = !!testMode().autoLiveness;
-            if (c === "blink") {
-              if (s.ear < Math.min(0.22, baseEar * 0.72)) closed = true;
-              else if (closed && s.ear > baseEar * 0.85) done = true;
-            } else if (c === "left") done = done || s.yaw - baseYaw > 0.2;
+            if (c === "left") done = done || s.yaw - baseYaw > 0.2;
             else if (c === "right") done = done || s.yaw - baseYaw < -0.2;
             else if (c === "smile") {
               // Must go from a neutral face to a smile, so a still photo of a smiling face cannot pass.

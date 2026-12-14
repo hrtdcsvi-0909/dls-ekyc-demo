@@ -1,17 +1,18 @@
 // Router and start-up.
 import { stopCamera } from "./camera.js";
 import { loadCoreModels } from "./face.js";
-import { homeView, aboutView } from "./views/home.js";
-import { registerView } from "./views/register.js";
-import { holderView } from "./views/holder.js";
+import { homeView, aboutView, scopeView } from "./views/home.js";
+import { applyView } from "./views/apply.js";
+import { meView } from "./views/me.js";
 import { enforceMenu, verifyView, identifyView } from "./views/enforce.js";
-import { officeMenu, checkinView, registryView, auditView } from "./views/office.js";
+import { officeMenu, approvalsView, examsView, medicalView, statusView, staffView, registryView, auditView } from "./views/office.js";
 
 const routes = {
-  "": homeView, "/": homeView, "/about": aboutView,
-  "/register": registerView, "/services": holderView,
+  "": homeView, "/": homeView, "/about": aboutView, "/scope": scopeView,
+  "/apply": applyView, "/me": meView,
   "/enforce": enforceMenu, "/enforce/verify": verifyView, "/enforce/identify": identifyView,
-  "/office": officeMenu, "/office/checkin": checkinView, "/office/registry": registryView, "/office/audit": auditView,
+  "/office": officeMenu, "/office/approvals": approvalsView, "/office/exams": examsView, "/office/medical": medicalView,
+  "/office/status": statusView, "/office/staff": staffView, "/office/registry": registryView, "/office/audit": auditView,
 };
 
 function route() {

@@ -1,54 +1,64 @@
-# Driver's License System — eKYC & Biometrics Demo (SVI)
+# Driver Licensing System — eKYC & Biometrics Prototype (SVI)
 
-A self-contained web app that prospects can use on their own phones to experience eKYC registration for a driver's license, followed by face-based verification, identification and authentication. It needs no backend and does not call the SVI API: everything runs in the browser.
+A self-contained web prototype of a driver licensing system, built around one idea: **the face enrolled during the new application's identity verification (eKYC) is reused to confirm the person at every later step** — knowledge test, driving examination, medical check, issuance, renewal, replacement, restoration and roadside checks. Licensing staff also sign in by face, so every approval is tied to an authorised officer.
 
-**The key idea:** the live selfie captured during KYC registration is enrolled as the license holder's face template, and every later check uses that same template.
+It runs entirely in the browser (no backend, no SVI API calls). Live demo: https://hrtdcsvi-0909.github.io/dls-ekyc-demo/
 
-| Check | Type | Where in the app |
+## Scope coverage
+
+| No. | Licensing function | Required capability | Where in the prototype |
+|---|---|---|---|
+| 1 | New applications | Electronic application and identity verification | **New application**: consent, details, mobile OTP, live selfie with liveness (head turn / smile), ID capture with QR data check, selfie-to-ID face match, 1:N duplicate search, face enrolment |
+| 2 | Learner permits | Eligibility checks, knowledge test records and approval | Age per class at application; face-verified online knowledge test recorded with score; approval by an issuing officer |
+| 3 | Driving examinations | Examiner authorisation, scheduling and results | Examiners enrolled with authorised classes; booking with learner-period rule and automatic assignment of an authorised examiner; examiner face sign-in, candidate face check-in, result recording |
+| 4 | Provisional licences | Verification of learner period and examination requirements | Requirement checks: valid learner permit, learner period, practical exam passed, age; authorised issuance |
+| 5 | Full licences | Verification of eligibility and authorised issuance | Provisional period, age, status, unsettled violations; issued only by an issuing officer signed in by face |
+| 6 | Licence renewals | Renewal processing and compliance checks | Status, violations, medical where required, renewal window; face step-up; new expiry and card |
+| 7 | Licence upgrades | Processing of additional vehicle classes | Base class, age, medical certificate, knowledge test and exam for the new class; authorised approval |
+| 8 | Replacement licences | Lost, damaged and replacement processing | Reason, face step-up, new card number; old card QR flagged as replaced at the roadside |
+| 9 | Medical certification | Recording and verification where required | Medical registrar records certificates after a face check of the patient; validity checked automatically |
+| 10 | Suspensions and cancellations | Recording and enforcement of status changes | Compliance officer records suspension/cancellation with legal reference; enforced at the roadside and in all services |
+| 11 | Foreign licences | Recognition requirements | Country rules (exchange / knowledge test / full tests), foreign licence photo matched to the applicant, expiry and age checks, authorised issuance |
+| 12 | Licence restoration | Restoration following lawful clearance | Holder applies (face-verified); suspension served or clearance reference recorded; violations settled; compliance officer restores |
+
+## Biometric checks used
+
+| Check | Type | Used for |
 |---|---|---|
-| Duplicate-license search at registration | 1:N | Apply for a license → Submit |
-| Face sign-in to online services | 1:1 | Online services |
-| Step-up for renewal, card replacement, violation settlement | 1:1 | Online services → each action |
-| Driver matches the license presented | 1:1 | Roadside checks → Verify a license |
-| Identify a driver with no license or false details | 1:N | Roadside checks → Identify a driver |
-| Exam, medical, driving-school and counter check-in | 1:1 | Licensing office → Check-in |
+| Duplicate search at application | 1:N | One person, one licence |
+| Selfie vs ID / foreign licence photo | 1:1 | The applicant owns the documents |
+| Holder sign-in and step-up | 1:1 | My licence, renewal, replacement, restoration, violation settlement |
+| Knowledge test, exam and medical check-in | 1:1 | Stops proxies |
+| Officer sign-in | 1:1 | Examiner, issuing, medical and compliance authorisation |
+| Roadside driver match | 1:1 | Borrowed, rented or stolen licences |
+| Roadside driver identification | 1:N | Drivers with no licence or false details |
 
-## User stories covered
+Liveness uses random active challenges: turn the head left or right, and relax-then-smile.
 
-**Applicant**
-- Apply online and verify my identity with my phone (consent → details → mobile OTP → live selfie with liveness → ID capture → review → decision → digital license).
-- Be told immediately if I'm not eligible (minimum age per license type) or my ID is already linked to a license.
+## Suggested demo script (one phone)
 
-**Licensing authority**
-- Confirm the applicant is a live person (random active challenges: blink, turn left/right, neutral-to-smile).
-- Confirm the applicant owns the ID (selfie vs ID portrait face match; PhilSys QR data cross-check of name, date of birth and ID number).
-- Enforce one person, one license (1:N face search of all enrolled holders).
-- Keep a time-stamped audit trail of every check and decision (exportable as CSV).
-
-**License holder**
-- Sign in with my face instead of a password; renew, replace a lost card or settle a violation after a quick face check.
-
-**Traffic enforcer**
-- Scan a license QR and know if it is genuine (digital signature), current (not a replaced card) and valid (not expired, suspended or revoked).
-- Confirm the driver is the license holder (1:1) to catch borrowed or stolen licenses.
-- Identify a driver by face (1:N) and record the violation against the right license, or as an unlicensed driver with a photo.
-
-**Licensing office staff**
-- Check in exam-takers and counter clients by face to stop proxies; suspend/revoke licenses; review the audit trail.
+1. **Licensing office › Staff & authorisations**: enrol yourself with all roles.
+2. **New application**: new driver, class B. Then **My licence** › take the knowledge test.
+3. **Licensing office › Approvals & issuance**: approve the learner permit.
+4. **Demo clock +90 days**. My licence › apply for a provisional licence › book the exam. **Driving examinations** › conduct it. Approve the provisional licence.
+5. **Demo clock +1 year**. Apply for and approve the full licence.
+6. Upgrade to class C: record a medical certificate, take the class C test and exam, approve.
+7. Renew and replace the card. **Roadside enforcement**: verify the licence, check the vehicle class and driver match; identify by face.
+8. **Suspensions & cancellations**: suspend the licence, see it fail at the roadside, apply for restoration, move the clock, restore.
+9. With a second person: **New application › I hold a foreign licence** to show recognition rules.
 
 ## Real vs. simulated
 
-- **Real, on-device:** camera capture, face detection, active liveness challenges, 128-d face templates, 1:1 and 1:N matching, PhilSys QR reading, ECDSA P-256 digital signatures on license QR codes, eligibility rules, audit trail.
-- **Simulated:** SMS delivery of the OTP (shown on screen as a "Demo SMS"), PhilSys eVerify and back-office document checks, payments, and the central registry (data is stored in the browser's IndexedDB on that device only).
-- **In production:** SVI eKYC APIs provide passive liveness, ID OCR, face matching and PhilSys verification, with templates in the authority's secure central database. Accuracy in this demo is lower than the SVI engine; it shows the experience, not the engine's performance.
+- **Real, on-device:** camera capture, face detection, active liveness, face templates, 1:1 and 1:N matching, ID QR reading, ECDSA P-256 signatures on licence QR codes, licensing rules and requirement checks, role-based staff authorisation, audit trail (CSV export).
+- **Simulated:** OTP delivery (shown on screen), national ID registry and document checks, payments, the central database (data stays in the browser's IndexedDB on that device), and time passing (demo clock).
+- **Illustrative:** vehicle classes, ages, periods, medical rules, recognised countries, fines and exam marking — all in `js/config.js`.
+- **In production:** SVI eKYC APIs provide passive liveness, ID OCR, face matching and national ID verification, with records in the authority's secure central database.
 
-## Privacy
+## Customize
 
-No photos, face templates or personal data leave the device. Data persists in the browser until erased via **Licensing office → Registry → Erase all demo data** (or by clearing site data). Registration and later checks must be done on the same device and browser.
+Edit `js/config.js`: authority name, vehicle classes (ages, medical, base class), rules (learner/provisional periods, validity, pass mark, medical age), ID types, foreign country recognition, test centres and slots, staff roles, face-match thresholds, liveness settings, violations and fines.
 
 ## Run locally
-
-The app uses ES modules and the camera, so it must be served over HTTP(S), not opened as a file. `localhost` counts as secure:
 
 ```bash
 cd dls-ekyc-demo   # this repository
@@ -58,31 +68,11 @@ python3 -m http.server 8080
 
 ## Deploy
 
-Any static host works; it **must be HTTPS** for the camera to work on phones.
+Any static host over **HTTPS** (needed for the camera): GitHub Pages (Settings › Pages › `main` / root), Netlify, Vercel, or Docker (`docker build -t dls . && docker run -p 8080:80 dls`) behind HTTPS.
 
-- **GitHub Pages:** Settings › Pages › Deploy from a branch › `main` / `(root)`.
-- **Netlify:** drag this folder onto app.netlify.com/drop.
-- **Vercel:** `npx vercel deploy` in this folder (framework: Other, no build step).
-- **GitHub Pages:** push the folder to a repo and enable Pages.
-- **Your own server (Docker):** `docker build -t dls-demo . && docker run -p 8080:80 dls-demo`, then put it behind HTTPS.
+## Privacy
 
-Total size is about 15 MB (mostly face models in `models/`); browsers cache them after the first visit. Put a QR code of the deployed URL on a slide or table card so prospects can open it on their phones.
-
-## Customize
-
-Edit `js/config.js`:
-- `authorityName`, `appName` — names shown in the app and on licenses.
-- `licenseTypes` — names, minimum ages and validity years.
-- `idTypes` — accepted IDs (`hasQr: true` enables QR reading).
-- `thresholds` — face-match distances for 1:1, selfie-vs-ID, duplicate and identification searches (lower = stricter).
-- `liveness` — number of challenges at registration and later checks, timeout, attempts.
-- `violationTypes` — illustrative violations and fines.
-
-Replace `assets/svi-logo.png` to change the logo.
-
-## Browser support
-
-Recent Chrome (Android/desktop), Safari (iOS 15+), Edge. Give camera permission when asked. Use good, even lighting.
+No photos, face templates or personal data leave the device. Erase everything via **Licensing office › Registry › Erase all demo data**.
 
 ## Third-party components
 

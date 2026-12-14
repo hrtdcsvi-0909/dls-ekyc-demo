@@ -32,30 +32,30 @@ async function keys() {
   return keysP;
 }
 
-const body = (licenseNo, serial, expiry) => `DLS1|${licenseNo}|${serial}|${expiry}`;
+const body = (licenceNo, serial, expiry) => `DLS1|${licenceNo}|${serial}|${expiry}`;
 
-export async function licenseQrPayload(rec, serial = rec.serial) {
+export async function licenceQrPayload(rec, serial = rec.serial) {
   const { privateKey } = await keys();
-  const b = body(rec.licenseNo, serial, rec.expiry);
+  const b = body(rec.licenceNo, serial, rec.expiry);
   const sig = await crypto.subtle.sign(SIG, privateKey, new TextEncoder().encode(b));
   return `${b}|${b64u(sig)}`;
 }
 
-// Returns {format:boolean, signatureValid:boolean, licenseNo, serial, expiry}
-export async function verifyLicenseQr(text) {
+// Returns {format:boolean, signatureValid:boolean, licenceNo, serial, expiry}
+export async function verifyLicenceQr(text) {
   const parts = String(text || "").trim().split("|");
   if (parts.length !== 5 || parts[0] !== "DLS1") return { format: false, signatureValid: false };
-  const [, licenseNo, serial, expiry, sig] = parts;
+  const [, licenceNo, serial, expiry, sig] = parts;
   let ok = false;
   try {
     const { publicKey } = await keys();
-    ok = await crypto.subtle.verify(SIG, publicKey, unb64u(sig), new TextEncoder().encode(body(licenseNo, serial, expiry)));
+    ok = await crypto.subtle.verify(SIG, publicKey, unb64u(sig), new TextEncoder().encode(body(licenceNo, serial, expiry)));
   } catch { ok = false; }
-  return { format: true, signatureValid: ok, licenseNo, serial: Number(serial), expiry };
+  return { format: true, signatureValid: ok, licenceNo, serial: Number(serial), expiry };
 }
 
 // A forged QR for demonstrating fake-license detection.
 export function forgedPayload(rec) {
   const fakeExpiry = "2035-12-31";
-  return `DLS1|${rec ? rec.licenseNo : "DL26-123456"}|${rec ? rec.serial : 1}|${fakeExpiry}|${b64u(crypto.getRandomValues(new Uint8Array(64)))}`;
+  return `DLS1|${rec ? rec.licenceNo : "DL26-123456"}|${rec ? rec.serial : 1}|${fakeExpiry}|${b64u(crypto.getRandomValues(new Uint8Array(64)))}`;
 }
